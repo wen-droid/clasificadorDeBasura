@@ -1,0 +1,89 @@
+{
+  "metodo": "Edge, subida de toda la foto visible en cada captura; el navegador selecciona la región",
+  "pruebas": [
+    {
+      "objeto": "chancla",
+      "vista": [
+        113,
+        140,
+        720,
+        273
+      ],
+      "label": "Zapatos",
+      "top": "99.2 %",
+      "antes": "Posible plástico",
+      "puntuacion_antes": "49.3 %",
+      "origen_de_recorte_entrenamiento": true
+    },
+    {
+      "objeto": "figura",
+      "vista": [
+        145,
+        127,
+        560,
+        420
+      ],
+      "label": "Plástico",
+      "top": "74.8 %",
+      "antes": "Posible papel",
+      "puntuacion_antes": "25.7 %",
+      "origen_de_recorte_entrenamiento": true
+    },
+    {
+      "objeto": "papel",
+      "vista": [
+        207,
+        129,
+        560,
+        420
+      ],
+      "label": "Posible papel",
+      "top": "55.0 %",
+      "antes": "Posible cartón",
+      "puntuacion_antes": "30.9 %",
+      "origen_de_recorte_entrenamiento": true
+    },
+    {
+      "objeto": "botellón",
+      "vista": [
+        371,
+        138,
+        189,
+        420
+      ],
+      "label": "Posible plástico",
+      "top": "51.9 %",
+      "antes": "Posible plástico",
+      "puntuacion_antes": "49.8 %",
+      "origen_de_recorte_entrenamiento": false
+    },
+    {
+      "objeto": "otra toma de la chancla",
+      "vista": [
+        183,
+        150,
+        560,
+        420
+      ],
+      "label": "Posible plástico",
+      "top": "36.2 %",
+      "antes": "Posible plástico",
+      "puntuacion_antes": "35.4 %",
+      "origen_de_recorte_entrenamiento": false
+    },
+    {
+      "objeto": "otra figura",
+      "vista": [
+        151,
+        136,
+        560,
+        420
+      ],
+      "label": "Posible cartón",
+      "top": "41.2 %",
+      "antes": "Posible cartón",
+      "puntuacion_antes": "42.5 %",
+      "origen_de_recorte_entrenamiento": false
+    }
+  ]
+}

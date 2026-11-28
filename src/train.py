@@ -3,7 +3,6 @@ import os
 os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')
 import argparse
 import copy
-import csv
 import hashlib
 import json
 import platform
@@ -16,7 +15,7 @@ from PIL import Image, ImageEnhance, ImageOps
 import torch
 from torch import nn
 from torch.utils.data import Dataset, DataLoader
-from common import ROOT, CLASSES, SIZE, ResiduoCNN, preprocess, save_json
+from common import manifest_rows, ROOT, CLASSES, SIZE, ResiduoCNN, preprocess, save_json
 
 
 class Images(Dataset):
@@ -77,7 +76,7 @@ def main():
     torch.use_deterministic_algorithms(True)
     torch.backends.cudnn.benchmark=False
     device=('cuda' if torch.cuda.is_available() else 'cpu') if args.device=='auto' else args.device
-    rows=list(csv.DictReader((ROOT/'data/manifest.csv').open(encoding='utf-8')))
+    rows=list(manifest_rows())
     # La prueba no participa ni en el entrenamiento ni en la selección.
     train=[r for r in rows if r['split']=='train']; val=[r for r in rows if r['split']=='val']
     generator=torch.Generator().manual_seed(args.seed)

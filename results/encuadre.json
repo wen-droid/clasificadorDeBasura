@@ -1,0 +1,38 @@
+{
+  "epoch": 10,
+  "base_sha256": "0a9f8a628b1a24dc7c2fdcfd9499bf748d3749fbf0032b6128831d6fccc50f10",
+  "test_before": {
+    "original": {
+      "n": 1840,
+      "correct": 1364,
+      "mean_recall": 0.7190789997577667
+    },
+    "cercano": {
+      "n": 1840,
+      "correct": 1103,
+      "mean_recall": 0.5771480709314346
+    },
+    "taco": {
+      "n": 766,
+      "correct": 398,
+      "mean_recall": 0.26032389061791555
+    }
+  },
+  "test_after": {
+    "original": {
+      "n": 1840,
+      "correct": 1377,
+      "mean_recall": 0.7385500311851502
+    },
+    "cercano": {
+      "n": 1840,
+      "correct": 1220,
+      "mean_recall": 0.6464563012123108
+    },
+    "taco": {
+      "n": 766,
+      "correct": 343,
+      "mean_recall": 0.2854953110218048
+    }
+  }
+}

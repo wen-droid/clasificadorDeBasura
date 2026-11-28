@@ -1,6 +1,5 @@
 """Evaluación final independiente del ajuste y creación de evidencias gráficas."""
 import argparse
-import csv
 import hashlib
 import json
 import time
@@ -13,7 +12,7 @@ import torch
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from common import ROOT, CLASSES, load_model, save_json
+from common import manifest_rows, ROOT, CLASSES, load_model, save_json
 from train import Images
 from torch.utils.data import DataLoader
 
@@ -46,7 +45,7 @@ def main():
     if manifest_hash!=checkpoint['manifest_sha256']:
         raise SystemExit('El manifiesto cambió desde entrenamiento. Restaurar la partición original.')
     torch.set_num_threads(4)
-    rows=list(csv.DictReader((ROOT/'data/manifest.csv').open(encoding='utf-8')))
+    rows=list(manifest_rows())
     test=[r for r in rows if r['split']=='test']
     if set(r['group'] for r in test)&set(r['group'] for r in rows if r['split']!='test'):
         raise SystemExit('Fuga: hay grupos compartidos entre prueba y desarrollo.')

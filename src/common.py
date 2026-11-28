@@ -1,6 +1,7 @@
 """Arquitectura propia y preprocesamiento compartido por entrenamiento e interfaz."""
 from pathlib import Path
 import io
+import csv
 import json
 import numpy as np
 from PIL import Image, ImageOps
@@ -8,8 +9,19 @@ import torch
 from torch import nn
 
 ROOT = Path(__file__).resolve().parents[1]
-CLASSES = ['Baterías', 'Biológico', 'Cartón', 'Ropa', 'Vidrio', 'Metal', 'Papel', 'Plástico', 'Zapatos', 'Otros residuos']
+CLASSES = ['Baterías', 'Orgánico', 'Cartón', 'Ropa', 'Vidrio', 'Metal', 'Papel', 'Plástico', 'Zapatos', 'Otros residuos']
 SIZE = 96
+
+
+def current_label(name):
+    return 'Orgánico' if name == 'Biológico' else name
+
+
+def manifest_rows():
+    with (ROOT / 'data/manifest.csv').open(encoding='utf-8') as stream:
+        for row in csv.DictReader(stream):
+            row['label'] = current_label(row['label'])
+            yield row
 
 
 def save_json(path, value):
@@ -43,6 +55,7 @@ class ResiduoCNN(nn.Module):
 
 def load_model(device='cpu'):
     checkpoint = torch.load(ROOT/'models/mejor_modelo.pt', map_location=device, weights_only=True)
+    checkpoint['classes'] = [current_label(c) for c in checkpoint['classes']]
     if checkpoint['classes'] != CLASSES or checkpoint['size'] != SIZE:
         raise ValueError('Clases o preprocesamiento incompatibles con este código.')
     model = ResiduoCNN().to(device)

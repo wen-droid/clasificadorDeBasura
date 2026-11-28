@@ -1,0 +1,12 @@
+{
+  "samples": 27,
+  "test_images": 22,
+  "full_scene_images": 2,
+  "same_prediction": 27,
+  "max_preprocess_difference": 0.0,
+  "max_probability_difference": 4.0351442848196584e-07,
+  "sample_accuracy": 0.8181818181818182,
+  "no_external_scripts": true,
+  "no_server_required": true,
+  "model_sha256": "0a9f8a628b1a24dc7c2fdcfd9499bf748d3749fbf0032b6128831d6fccc50f10"
+}

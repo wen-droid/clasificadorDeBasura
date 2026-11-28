@@ -1,0 +1,27 @@
+{
+  "seed": 93,
+  "cutouts": 3,
+  "synthetic_train": 2400,
+  "epoch": 18,
+  "synthetic_val_same_objects": 0.8404762148857117,
+  "validation_before": {
+    "original": 1350,
+    "escenas": 87
+  },
+  "validation_after": {
+    "original": 1377,
+    "escenas": 83
+  },
+  "test_counts": {
+    "original": 1840,
+    "escenas": 113
+  },
+  "test_before": {
+    "original": 1370,
+    "escenas": 90
+  },
+  "test_after": {
+    "original": 1377,
+    "escenas": 89
+  }
+}

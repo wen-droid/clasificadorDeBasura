@@ -1,6 +1,5 @@
 """CNN de cinco materiales y una salida auxiliar para ejemplos fuera de alcance."""
 import argparse
-import csv
 import copy
 import hashlib
 import math
@@ -12,7 +11,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from common import ROOT, CLASSES as ORIGINAL_CLASSES, load_model, save_json
+from common import manifest_rows, ROOT, CLASSES as ORIGINAL_CLASSES, load_model, save_json
 
 LABELS = ['Orgánico', 'Papel y cartón', 'Vidrio', 'Metal', 'Plástico', 'Fuera de las cinco categorías']
 # Índices en el mismo orden que ORIGINAL_CLASSES.
@@ -42,27 +41,26 @@ def read_images():
     partitions = {s: ([], [], []) for s in ('train', 'val', 'test')}
     missing = []
     groups = {}
-    with (ROOT / 'data/manifest.csv').open(encoding='utf-8') as stream:
-        for row in csv.DictReader(stream):
-            split = row['split']
-            if groups.setdefault(row['group'], split) != split:
-                raise ValueError('Grupo compartido entre particiones')
-            original = Path(row['original'])
-            candidates = [ROOT / original, ROOT / 'data/archive/data' / original.parent.name / original.name]
-            file = next((p for p in candidates if p.is_file()), None)
-            if file is None:
-                missing.append(row['original'])
-                continue
-            with Image.open(file) as raw:
-                image = ImageOps.exif_transpose(raw).convert('RGB')
-                if hashlib.sha256(str(image.size).encode() + image.tobytes()).hexdigest() != row['pixel_sha']:
-                    raise ValueError(f'Imagen diferente del manifiesto: {file}')
-                image = ImageOps.pad(image, (96, 96), Image.Resampling.BILINEAR, color=(128, 128, 128))
-                images, labels, originals = partitions[split]
-                images.append(np.asarray(image))
-                label = ORIGINAL_CLASSES.index(row['label'])
-                labels.append(GROUP[label])
-                originals.append(label)
+    for row in manifest_rows():
+        split = row['split']
+        if groups.setdefault(row['group'], split) != split:
+            raise ValueError('Grupo compartido entre particiones')
+        original = Path(row['original'])
+        candidates = [ROOT / original, ROOT / 'data/archive/data' / original.parent.name / original.name]
+        file = next((p for p in candidates if p.is_file()), None)
+        if file is None:
+            missing.append(row['original'])
+            continue
+        with Image.open(file) as raw:
+            image = ImageOps.exif_transpose(raw).convert('RGB')
+            if hashlib.sha256(str(image.size).encode() + image.tobytes()).hexdigest() != row['pixel_sha']:
+                raise ValueError(f'Imagen diferente del manifiesto: {file}')
+            image = ImageOps.pad(image, (96, 96), Image.Resampling.BILINEAR, color=(128, 128, 128))
+            images, labels, originals = partitions[split]
+            images.append(np.asarray(image))
+            label = ORIGINAL_CLASSES.index(row['label'])
+            labels.append(GROUP[label])
+            originals.append(label)
     data = {}
     for split, (imgs, labels, original) in partitions.items():
         if set(labels) != set(range(len(LABELS))):

@@ -1,0 +1,38 @@
+{
+  "metodo": "Edge, subida de toda la foto visible en cada captura; el navegador selecciona la región",
+  "pruebas": [
+    {
+      "objeto": "botellón",
+      "vista": [
+        371,
+        138,
+        189,
+        420
+      ],
+      "label": "Posible plástico",
+      "top": "49.8 %"
+    },
+    {
+      "objeto": "chancla",
+      "vista": [
+        113,
+        140,
+        720,
+        273
+      ],
+      "label": "Posible plástico",
+      "top": "49.3 %"
+    },
+    {
+      "objeto": "envoltorio",
+      "vista": [
+        319,
+        168,
+        269,
+        303
+      ],
+      "label": "Cartón",
+      "top": "78.5 %"
+    }
+  ]
+}

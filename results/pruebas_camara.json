@@ -1,0 +1,53 @@
+{
+  "origen": "Encuadres manuales de las cuatro capturas marcadas. Se excluyeron del entrenamiento.",
+  "pruebas": [
+    {
+      "esperado": "Ropa",
+      "encuadre": [
+        303,
+        230,
+        590,
+        549
+      ],
+      "predicho": "Plástico",
+      "puntuacion": 0.1959662139415741,
+      "posible": true
+    },
+    {
+      "esperado": "Zapatos",
+      "encuadre": [
+        401,
+        288,
+        715,
+        532
+      ],
+      "predicho": "Cartón",
+      "puntuacion": 0.5045451521873474,
+      "posible": true
+    },
+    {
+      "esperado": "Plástico",
+      "encuadre": [
+        335,
+        228,
+        452,
+        414
+      ],
+      "predicho": "Cartón",
+      "puntuacion": 0.7993608713150024,
+      "posible": false
+    },
+    {
+      "esperado": "Plástico",
+      "encuadre": [
+        414,
+        275,
+        539,
+        556
+      ],
+      "predicho": "Plástico",
+      "puntuacion": 0.5111382007598877,
+      "posible": true
+    }
+  ]
+}

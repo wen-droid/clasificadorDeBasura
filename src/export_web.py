@@ -4,17 +4,20 @@ import hashlib
 import json
 import os
 import torch
-from common import ROOT, load_model
+from common import ROOT, current_label, load_model
 from materiales import CHECKPOINT, MaterialCNN
 from objetos import CHECKPOINT as OBJECT_CHECKPOINT, ObjectCNN
 from escenas import CHECKPOINT as SCENE_CHECKPOINT
+from fondos import CHECKPOINT as FONDOS_CHECKPOINT
+from entrenar_camara import CHECKPOINT as CAMERA_CHECKPOINT
 
 
 def main():
-    path = next((p for p in (SCENE_CHECKPOINT, OBJECT_CHECKPOINT, CHECKPOINT) if p.is_file()), None)
+    path = next((p for p in (CAMERA_CHECKPOINT, FONDOS_CHECKPOINT, SCENE_CHECKPOINT, OBJECT_CHECKPOINT, CHECKPOINT) if p.is_file()), None)
     if path is not None:
         objects = path != CHECKPOINT
         checkpoint = torch.load(path, map_location='cpu', weights_only=True)
+        checkpoint['classes'] = [current_label(c) for c in checkpoint['classes']]
         model = (ObjectCNN() if objects else MaterialCNN()).eval()
         model.load_state_dict(checkpoint['state_dict'])
         tensors = {}
@@ -36,6 +39,24 @@ def main():
         metadata = {}
         template = 'web_template.html'
         path = ROOT / 'models/mejor_modelo.pt'
+    locator_path = ROOT/'models/localizador.pt'
+    if path in (CAMERA_CHECKPOINT, FONDOS_CHECKPOINT) and locator_path.exists():
+        locator = torch.load(locator_path,map_location='cpu',weights_only=True)
+        if locator['base_sha256'] != hashlib.sha256(path.read_bytes()).hexdigest():
+            raise ValueError('Vuelve a entrenar el localizador con los pesos vigentes.')
+        tensors.update({'region.'+k:locator[k] for k in ('weight','bias')})
+        metadata['regionMix'] = locator['mix']
+        metadata['thresholds'] = locator['thresholds']
+    adaptation_path = ROOT/'models/correcciones.pt'
+    if path == CAMERA_CHECKPOINT and adaptation_path.is_file():
+        adaptation = torch.load(adaptation_path,map_location='cpu',weights_only=True)
+        if (adaptation['base_sha256'] != hashlib.sha256(path.read_bytes()).hexdigest()
+                or not locator_path.exists()
+                or adaptation['locator_sha256'] != hashlib.sha256(locator_path.read_bytes()).hexdigest()):
+            raise ValueError('Vuelve a entrenar las correcciones con el clasificador y localizador vigentes.')
+        tensors.update({'adapt.' + k:v for k,v in adaptation['state'].items()})
+        metadata['thresholds'] = adaptation['thresholds']
+        metadata['adaptation_sha256'] = hashlib.sha256(adaptation_path.read_bytes()).hexdigest()
     weights = {name: base64.b64encode(t.detach().cpu().numpy().astype('<f4').tobytes()).decode('ascii')
                for name, t in tensors.items()}
     payload = dict(classes=checkpoint['classes'], weights=weights, **metadata,

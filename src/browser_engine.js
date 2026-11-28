@@ -74,7 +74,7 @@ function materialScores(input, weights) {
   const sum = exp.reduce((a,b) => a+b, 0);
   return exp.map(value => value/sum);
 }
-function objectScores(input, weights) {
+function objectFeatures(input, weights) {
   let x = input, side = 96, channels = 3;
   for (let i = 0; i < 4; i++) {
     const key = 'stage' + i;
@@ -89,18 +89,27 @@ function objectScores(input, weights) {
     x = maxPool(x, channels, side, side);
     side /= 2;
   }
+  return x;
+}
+function objectScores(input, weights, features) {
+  const x = features || objectFeatures(input, weights);
   const logits = dense(x, weights['head.bias'].length, weights['head.weight'], weights['head.bias']);
+  if (weights['adapt.0.weight']) {
+    const hidden = dense(x, weights['adapt.0.bias'].length, weights['adapt.0.weight'], weights['adapt.0.bias'], true);
+    const delta = dense(hidden, logits.length, weights['adapt.2.weight'], weights['adapt.2.bias']);
+    for (let i=0;i<logits.length;i++) logits[i] += delta[i];
+  }
   const maximum = Math.max(...logits);
   const exp = Array.from(logits, v => Math.exp(v - maximum));
   const total = exp.reduce((a,b) => a+b,0);
   return exp.map(v => v/total);
 }
-function predictCNN(input,weights){
+function predictCNN(input,weights,features){
   if (weights['stage0.weight']) {
     const mirror = new Float32Array(input.length);
     for (let row = 0; row < input.length; row += 96)
       for (let i = 0; i < 96; i++) mirror[row+i] = input[row+95-i];
-    const a = objectScores(input, weights), b = objectScores(mirror, weights);
+    const a = objectScores(input, weights, features), b = objectScores(mirror, weights);
     return a.map((v,i) => (v+b[i])/2);
   }
   if (weights['head.weight']) return materialScores(input, weights);
@@ -151,4 +160,28 @@ function preprocessRGBA(rgba,width,height){
   }
   return out;
 }
-if(typeof module!=='undefined')module.exports={decodeWeights,predictCNN,preprocessRGBA};
+function classifyPhoto(rgba, width, height, weights, mix=0) {
+  const input = preprocessRGBA(rgba,width,height);
+  if (!weights['region.weight'] || !mix) return {scores:predictCNN(input,weights)};
+  const features = objectFeatures(input,weights);
+  const whole = predictCNN(input,weights,features);
+  const box = dense(features,4,weights['region.weight'],weights['region.bias'])
+    .map(n=>Math.min(1,Math.max(.01,n)));
+  function span(center,size,pixels) {
+    const extent = Math.min(1,Math.max(.25,size*1.45));
+    const start = Math.max(0,Math.min(1-extent,center-extent/2));
+    const first = Math.floor(start*pixels);
+    return [first, Math.min(pixels,Math.max(first+1,pyRound((start+extent)*pixels)))];
+  }
+  const [left,right] = span(box[0],box[2],width);
+  const [top,bottom] = span(box[1],box[3],height);
+  const w = right-left, h = bottom-top;
+  const pixels = new Uint8Array(w*h*4);
+  for(let row=0;row<h;row++) {
+    const start = ((top+row)*width+left)*4;
+    pixels.set(rgba.subarray(start,start+w*4),row*w*4);
+  }
+  const region = predictCNN(preprocessRGBA(pixels,w,h),weights);
+  return {scores:whole.map((v,i)=>v*(1-mix)+region[i]*mix), box:[left,top,right,bottom]};
+}
+if(typeof module!=='undefined')module.exports={classifyPhoto,decodeWeights,predictCNN,preprocessRGBA};

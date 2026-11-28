@@ -1,0 +1,27 @@
+{
+  "train_photos": 501,
+  "mix": 0.15,
+  "val": {
+    "n": 123,
+    "whole_correct": 86,
+    "auto_correct": 87,
+    "mean_iou": 0.23911012709140778
+  },
+  "test": {
+    "n": 113,
+    "whole_correct": 89,
+    "auto_correct": 90,
+    "mean_iou": 0.10624492168426514
+  },
+  "audit": {
+    "n": 31,
+    "whole_correct": 17,
+    "auto_correct": 17,
+    "mean_iou": 0.07219666987657547
+  },
+  "original_test": {
+    "n": 1840,
+    "whole_correct": 1371,
+    "auto_correct": 1370
+  }
+}
