@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visión por computadora aplicada a residuos</title>
+<style>
+:root {color-scheme: light; --ink:#122927; --muted:#465f5c; --line:#d2dfda; --paper:#f2f6f3; --accent:#075e51}
+* {box-sizing:border-box}
+body {margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+header,main {width:min(1080px,100% - 32px);margin:auto}
+header {padding:34px 0 20px}
+h1 {font-size:clamp(1.75rem,4vw,2.85rem);line-height:1.12;margin:.35rem 0}
+h2,h3 {line-height:1.25}
+.context,small,figcaption {color:var(--muted)}
+nav {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+button,.download {border:1px solid var(--accent);background:#fff;border-radius:8px;padding:9px 14px;color:var(--accent);font:inherit;cursor:pointer}
+button[aria-pressed=true],button.primary {color:white;background:var(--accent)}
+button:disabled {cursor:wait;opacity:.6}
+input,select {font:inherit;max-width:100%}
+input[type=number] {width:5em}
+section,.box {background:white;border:1px solid var(--line);border-radius:13px;padding:clamp(14px,3vw,26px);margin:0 0 20px}
+.grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px}
+.grid .box {margin-bottom:0;background:#f7faf8}
+.controls {display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center}
+table {border-collapse:collapse;width:100%;font-size:.88rem}
+td,th {border-bottom:1px solid var(--line);padding:6px 9px;text-align:right;white-space:nowrap}
+td:first-child,th:first-child {text-align:left}
+thead {background:#edf5f0}
+.scroll {overflow:auto;margin:10px 0}
+figure {margin:18px 0} img,video,canvas {max-width:100%;height:auto}
+#vista,video {max-height:325px;object-fit:contain;border-radius:8px}
+progress {width:100%;accent-color:var(--accent)}
+a {color:var(--accent)}
+[hidden] {display:none!important}
+.error-bars{display:grid;gap:6px;max-width:620px;padding:0;list-style:none}
+.error-bars li{display:grid;grid-template-columns:minmax(85px,125px) minmax(60px,1fr) 56px;align-items:center;gap:8px}
+.error-bars meter{width:100%}
+</style>
+<header>
+  <div class="context">UMSS · Ciencia de Datos y Machine Learning · Grupo 12</div>
+  <h1>Visión por computadora aplicada a residuos</h1>
+</header>
+<main>
+  <nav aria-label="Módulos">
+    <a href="interfaz.html" id="reconocimientoLocal">Reconocimiento sin conexión</a>
+    <button data-panel="prueba" aria-pressed="true">Reconocimiento</button>
+    <button data-panel="entrenamiento" aria-pressed="false">Entrenamiento</button>
+    <button data-panel="evaluacion" aria-pressed="false">Evaluación</button>
+  </nav>
+  <section id="prueba">
+    <h2>Reconocimiento y agrupamiento</h2>
+    <div class="controls">
+      <label>Subir imagen <input id="archivo" type="file" accept="image/*"></label>
+      <button id="camara" type="button">Activar cámara</button>
+      <button id="captura" type="button" hidden>Analizar fotograma</button>
+      <label id="constante" hidden><input id="continuo" type="checkbox"> Reconocimiento continuo</label>
+    </div>
+    <p id="aviso" role="status">Carga una foto o analiza un fotograma de la cámara.</p>
+    <video id="video" autoplay playsinline muted hidden></video>
+    <img id="vista" alt="Imagen analizada" hidden>
+    <div id="prediccion" class="grid"></div>
+    <div id="puntajes"></div>
+  </section>
+  <section id="entrenamiento" hidden>
+    <h2>Entrenamiento reproducible</h2>
+    <p>La CNN ajusta sus pesos con 1.000 imágenes, selecciona la época con 300 de validación y se evalúa sobre 1.840 de prueba. K-means usa las particiones del conjunto original y registra la inercia por iteración.</p>
+    <div class="controls">
+      <label>Modelo <select id="modelo"><option value="cnn">CNN de demostración</option><option value="agrupamiento">Agrupamiento K-means</option></select></label>
+      <label id="labelEpoch">Épocas <input type="number" id="epocas" min="1" max="100" value="20"></label>
+      <button class="primary" id="iniciar">Iniciar corrida local</button>
+    </div>
+    <p id="estado" role="status">Puedes consultar las corridas guardadas en Evaluación.</p>
+    <progress id="progreso" hidden></progress>
+    <canvas id="curva" width="850" height="260" aria-label="Pérdida de entrenamiento y validación de la CNN por época" role="img" hidden></canvas>
+    <div id="historial"></div>
+  </section>
+  <section id="evaluacion" hidden>
+    <h2>Evaluación de los modelos</h2>
+    <div class="controls">
+      <label>Resultados <select id="origen"><option value="entrega">Corrida guardada de la entrega</option><option value="corrida">Última corrida local</option></select></label>
+      <label>Modelo <select id="ver"><option value="cnn">CNN supervisada</option><option value="agrupamiento">K-means no supervisado</option></select></label>
+    </div>
+    <div id="resultados" aria-live="polite"></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const percent = x => (100*x).toFixed(1) + '%';
+const decimal = x => x.toFixed(3);
+const short = ['Bat.','Bio.','Cart.','Ropa','Vid.','Met.','Pap.','Plást.','Zap.','Otros'];
+const esc = x => String(x).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
+const table = (heads, rows) => '<div class="scroll"><table><thead><tr>' +
+  heads.map(x => '<th scope="col">'+esc(x)+'</th>').join('') + '</tr></thead><tbody>' +
+  rows.map(row => '<tr>' + row.map((x,i) => i ? '<td>'+esc(x)+'</td>' : '<th scope="row">'+esc(x)+'</th>').join('') + '</tr>').join('') +
+  '</tbody></table></div>';
+document.querySelectorAll('nav button').forEach(button => button.onclick = () => {
+  document.querySelectorAll('nav button').forEach(item => {
+    item.setAttribute('aria-pressed', item === button);
+    $(item.dataset.panel).hidden = item !== button;
+  });
+  if (button.dataset.panel === 'evaluacion') showResults();
+});
+async function json(path, options) {
+  if (location.protocol === 'file:') {
+    throw Error('El laboratorio requiere el servidor local. Ejecuta python avance2/prototipo.py o abre interfaz.html para reconocer residuos.');
+  }
+  const response = await fetch(path, options);
+  const result = await response.json();
+  if (!response.ok) throw Error(result.error);
+  return result;
+}
+let preview, stream, timer, busy = false;
+async function classify(blob, showPreview = true) {
+  if (busy) return;
+  busy = true;
+  $('aviso').textContent = 'Analizando imagen…';
+  $('vista').hidden = !showPreview;
+  if (showPreview) {
+    if (preview) URL.revokeObjectURL(preview);
+    $('vista').src = preview = URL.createObjectURL(blob);
+  }
+  try {
+    const r = await json('/analizar', {method:'POST', headers:{'Content-Type':blob.type}, body:blob});
+    $('aviso').textContent = 'Análisis completado.';
+    $('prediccion').innerHTML = '<div class="box"><h3>CNN inicial</h3>' + r.inicial.clase + ' · ' + percent(r.inicial.puntuacion) +
+      '</div><div class="box"><h3>CNN de escenas</h3>' + r.final.clase + ' · ' + percent(r.final.puntuacion) +
+      '<br>' + r.final.decision + ' · umbral ' + percent(r.final.umbral_ajustado) +
+      '</div><div class="box"><h3>K-means</h3>Grupo ' + r.grupo.numero + ' · ' + r.grupo.nombre +
+      '<br><small>Clase mayoritaria en validación ' + percent(r.grupo.proporcion_val) + '. Distancia cuadrática ' +
+      decimal(r.grupo.distancia) + (r.grupo.distancia > r.grupo.referencia ? ' · por encima de la referencia' : '') + '.</small></div>';
+    $('puntajes').innerHTML = '<details><summary>Ver puntajes por clase</summary>' +
+      table(['Clase','CNN inicial','CNN de escenas'], short.map((c,i)=>[c,percent(r.inicial.puntuaciones[i]),percent(r.final.puntuaciones[i])])) + '</details>';
+  } catch (error) { $('aviso').textContent = error.message; }
+  finally { busy = false; }
+}
+$('archivo').onchange = () => { if ($('archivo').files.length) classify($('archivo').files[0]); };
+$('camara').onclick = async () => {
+  try {
+    if (stream) {
+      stream.getTracks().forEach(track => track.stop());
+      stream = null;
+      $('continuo').checked = false;
+      clearInterval(timer);
+    } else {
+      stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    }
+    $('video').srcObject = stream;
+    $('video').hidden = $('captura').hidden = $('constante').hidden = !stream;
+    if (stream) $('vista').hidden = true;
+    $('camara').textContent = stream ? 'Apagar cámara' : 'Activar cámara';
+  } catch (error) { $('aviso').textContent = 'No se pudo acceder a la cámara. También puedes subir una foto.'; }
+};
+$('captura').onclick = () => {
+  const video = $('video');
+  if (!video.videoWidth || busy) return;
+  const canvas = document.createElement('canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video,0,0);
+  canvas.toBlob(blob => { if (blob) classify(blob, false); },'image/jpeg',.92);
+};
+$('continuo').onchange = () => {
+  clearInterval(timer);
+  if ($('continuo').checked) timer = setInterval(() => $('captura').click(), 1000);
+};
+window.addEventListener('pagehide', () => {
+  clearInterval(timer);
+  stream?.getTracks().forEach(track=>track.stop());
+});
+$('modelo').onchange = () => { $('labelEpoch').hidden = $('modelo').value !== 'cnn'; };
+$('iniciar').onclick = async () => {
+  const epocas = Number($('epocas').value);
+  if (!Number.isInteger(epocas) || epocas < 1 || epocas > 100) { $('estado').textContent = 'Indica entre 1 y 100 épocas.'; return; }
+  $('iniciar').disabled = true;
+  try {
+    await json('/entrenar', {method:'POST', headers:{'Content-Type':'application/json'},body:JSON.stringify({modelo:$('modelo').value,epocas})});
+    await poll();
+  } catch (error) { $('estado').textContent = error.message; $('iniciar').disabled = false; }
+};
+function curva(rows, canvas = $('curva')) {
+  canvas.hidden = !rows.length;
+  if (!rows.length) return;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,850,260);
+  ctx.strokeStyle='#9fafaa'; ctx.beginPath(); ctx.moveTo(42,18); ctx.lineTo(42,221); ctx.lineTo(830,221); ctx.stroke();
+  const max = Math.max(...rows.map(r=>Math.max(r.perdida_entrenamiento,r.perdida_validacion)),.1);
+  const x = i => rows.length === 1 ? 435 : 45+i*778/(rows.length-1);
+  const y = value => 220-195*value/max;
+  ctx.font = '13px system-ui'; ctx.fillStyle='#354b48'; ctx.fillText(max.toFixed(2),5,22); ctx.fillText('0',24,225); ctx.fillText('Época',410,252);
+  for (const i of new Set([0,Math.floor((rows.length-1)/2),rows.length-1])) {
+    ctx.fillText(rows[i].epoca,x(i)-3,238);
+  }
+  [['perdida_entrenamiento','#087565','Entrenamiento'],['perdida_validacion','#ae5420','Validación']].forEach(([key,color,label],j) => {
+    ctx.fillStyle = ctx.strokeStyle = color; ctx.fillText(label,625+j*112,15);
+    ctx.beginPath(); rows.forEach((r,i) => { if(i)ctx.lineTo(x(i),y(r[key]));else ctx.moveTo(x(i),y(r[key])); }); ctx.stroke();
+    rows.forEach((r,i) => { ctx.beginPath(); ctx.arc(x(i),y(r[key]),2.5,0,2*Math.PI); ctx.fill(); });
+  });
+}
+async function poll() {
+  try {
+    const s = await json('/estado');
+    $('iniciar').disabled = s.activo;
+    if (!s.modelo) return;
+    const last = s.eventos.at(-1) ?? {};
+    const rows = s.eventos.filter(r => r.epoca);
+    const iters = s.eventos.filter(r => r.iteracion);
+    $('progreso').hidden = !s.activo;
+    curva(rows);
+    $('estado').textContent = s.error ?? (!s.activo ? 'Corrida terminada. Consulta Última corrida local en Evaluación.' :
+      last.epoca ? 'Época completada ' + last.epoca : last.iteracion ? 'Iteración ' + last.iteracion + ' · Reinicio ' + last.reinicio :
+      last.particion ? ({train:'Entrenamiento',val:'Validación',test:'Prueba'}[last.particion] + ' · ' +
+        (last.cargadas ?? 0) + ' de ' + last.total + ' imágenes') : 'Preparando datos y modelo…');
+    $('historial').innerHTML = rows.length ? table(['Época','Pérdida ent.','Pérdida val.','Exactitud ent.','Exactitud val.','F1 macro val.'],
+      rows.map(r=>[r.epoca,decimal(r.perdida_entrenamiento),decimal(r.perdida_validacion),percent(r.exactitud_entrenamiento),percent(r.exactitud_validacion),decimal(r.f1_validacion)])) :
+      iters.length ? table(['Variante','Reinicio','Iteración','Inercia media'],iters.slice(-12).map(r=>[r.variante,r.reinicio,r.iteracion,decimal(r.inercia)])) : '';
+    if (s.activo) setTimeout(poll,1000);
+  } catch (error) { $('estado').textContent = error.message; $('iniciar').disabled = false; }
+}
+function graficosDePrueba(result) {
+  if (!result.dispersion_demo) return '';
+  const {cajas,errores_por_clase:errors} = result.dispersion_demo;
+  const labels = ['Aciertos','Errores'];
+  const x = value => 105 + 410*value;
+  const ticks = [0,.25,.5,.75,1].map(value =>
+    `<text x="${x(value)}" y="136" text-anchor="middle">${Math.round(value*100)} %</text>`).join('');
+  const boxplots = cajas.map(({n,cuantiles:q},i) => {
+    const y = 36 + 49*i;
+    const label = `<text x="5" y="${y+4}">${labels[i]} (${n})</text>`;
+    if (!n) return label;
+    return label + `<g stroke="#245d4c" stroke-width="2"><path d="M ${x(q[0])} ${y} H ${x(q[4])}"/>
+      <rect x="${x(q[1])}" y="${y-10}" width="${Math.max(1,x(q[3])-x(q[1]))}" height="20" fill="#cee9df"/>
+      <path d="M ${x(q[2])} ${y-10} v 20 M ${x(q[0])} ${y-5} v 10 M ${x(q[4])} ${y-5} v 10"/></g>`;
+  }).join('');
+  return '<h3>Diagrama de caja de puntajes de la CNN de demostración</h3>'+
+    `<svg viewBox="0 0 550 150" style="width:min(100%,700px)" role="img" aria-label="Diagrama de caja por aciertos y errores, con escala de cero a cien por ciento">${boxplots}${ticks}</svg>`+
+    '<p>La caja muestra los cuartiles; los extremos muestran el mínimo y el máximo.</p>'+
+    '<h3>Tasa de error por clase de la CNN de demostración</h3>'+
+    '<ul class="error-bars">'+errors.map((rate,i)=>
+      `<li><span>${esc(result.clases[i])}</span><meter min="0" max="1" value="${rate}" aria-label="${esc(result.clases[i])}"></meter><span>${percent(rate)}</span></li>`).join('')+'</ul>';
+}
+async function showResults() {
+  const kind=$('ver').value, source=$('origen').value;
+  $('resultados').textContent='Cargando resultados…';
+  const fig = (name,title) => source === 'entrega' ? '<figure><img src="/figuras/'+name+'" alt="'+title+'"><figcaption>'+title+'</figcaption></figure>' : '';
+  try {
+    const r = await json('/'+source+'/'+kind);
+    if ($('ver').value!==kind || $('origen').value!==source) return;
+    const audit = '<p>'+r.datos.presentes.toLocaleString('es')+' originales presentes · '+r.datos.particiones.train+
+      ' entrenamiento · '+r.datos.particiones.val+' validación · '+r.datos.particiones.test+' prueba · '+r.datos.exclusiones_historicas+' exclusiones históricas.</p>';
+    if (kind === 'cnn') {
+      const measures = r.cnn_demo;
+      $('resultados').innerHTML = audit + '<p>Semilla '+r.semilla+' · '+r.optimizador+' · Lote '+r.lote+' · Tasa '+r.learning_rate+
+        ' · Decaimiento '+r.weight_decay+' · Suavizado '+r.label_smoothing+
+        ' · '+r.epocas+' épocas · Época elegida '+r.epoca_elegida+' por menor pérdida de validación.</p>' +
+        table(['Clase','Entrenamiento demo','Validación demo','Prueba'],r.clases.map((c,i)=>[c,r.subconjuntos.train[i],r.subconjuntos.val[i],r.subconjuntos.test[i]]))+
+        table(['Modelo','Exactitud','F1 macro','Sensibilidad macro','Cobertura','Falsos cartones'],[
+          ['CNN inicial',r.cnn_inicial],['CNN de demostración',measures],['CNN de escenas',r.cnn_escenas],['Escenas con umbrales originales',r.cnn_umbral_original],
+          ['Escenas con rechazo ajustado',r.cnn_umbral_ajustado]].map(([name,m])=>[name,percent(m.accuracy),decimal(m.macro_f1),decimal(m.macro_recall),percent(m.cobertura),m.falso_carton]))+
+        fig('curvas_cnn','Pérdida, exactitud y F1 por época')+
+        fig('dispersion_cnn','Diagrama de caja de puntajes y tasa de error de la CNN de escenas')+
+        (source === 'corrida' ? '<h3>Pérdida por época de la última CNN entrenada</h3>'+
+          '<canvas id="curvaEvaluacion" width="850" height="260" role="img" aria-label="Curvas de pérdida de la última CNN entrenada"></canvas>'+
+          graficosDePrueba(r) : '')+
+        '<h3>CNN de demostración por clase</h3>'+table(['Clase','Prueba','Aciertos','Precisión','Sensibilidad','F1'],measures.por_clase.map(m=>[m.clase,m.n,m.aciertos,decimal(m.precision),decimal(m.sensibilidad),decimal(m.f1)]))+
+        '<h3>Matriz de confusión de la CNN de demostración</h3>'+table(['Real / predicha',...short],measures.confusion.map((row,i)=>[r.clases[i],...row.slice(0,10)]));
+      if (source === 'corrida') curva(r.historial,$('curvaEvaluacion'));
+    } else {
+      const v=r.variantes[r.prototipo];
+      $('resultados').innerHTML = audit + '<p>PCA de '+r.pca+' componentes · '+r.reinicios+' reinicios · hasta '+r.max_iteraciones+' iteraciones por reinicio.</p>'+
+        table(['Configuración','Grupos','Silhouette val.','ARI prueba','Exactitud de referencia','F1 macro de referencia'],
+          Object.entries(r.variantes).map(([key,m])=>[key,m.k,decimal(m.silhouette),decimal(m.ari),percent(m.lectura.accuracy),decimal(m.lectura.macro_f1)]))+
+        '<p>La referencia por clase se asigna después del ajuste por mayoría en validación.</p>'+
+        fig('inercia','Convergencia de los tres experimentos')+
+        '<h3>Distribución de las clases por grupo en prueba</h3>'+table(['Grupo',...short,'Mayoría en validación'],v.contingencia.map((row,i)=>[i+1,...row,v.nombres[i]]))+
+        fig('muestras','Imágenes reservadas y control sintético');
+    }
+    if (source === 'entrega') {
+      const evidence = await json('/entrega/casos');
+      if ($('ver').value!==kind || $('origen').value!==source) return;
+      $('resultados').insertAdjacentHTML('beforeend','<details><summary>Ver resultados de cada imagen de prueba</summary>' +
+        table(['Archivo','Esperado','CNN inicial','CNN de escenas','Decisión','Grupo'],
+          evidence.map(r=>[r.archivo.split('/').at(-1),r.esperado,r.inicial.clase+' '+percent(r.inicial.puntuacion),
+            r.final.clase+' '+percent(r.final.puntuacion),r.final.decision,r.grupo.numero+' · '+r.grupo.nombre]))+'</details>');
+    }
+  } catch (error) { $('resultados').textContent = error.message; }
+}
+$('origen').onchange = $('ver').onchange = showResults;
+poll();
+</script>
+</html>

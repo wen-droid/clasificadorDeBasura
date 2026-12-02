@@ -1,5 +1,9 @@
 # Clasificador de residuos
 
+## Entrega del segundo avance
+
+Consulta la [guía de revisión del segundo avance](avance2/README.md) para abrir el reconocimiento, iniciar el laboratorio y consultar las evidencias. Más abajo se documenta el primer avance.
+
 Primer avance de Machine Learning de la Universidad Mayor de San Simón. El prototipo clasifica imágenes en diez categorías, entre ellas zapatos, ropa, vidrio y plástico.
 
 ## Probar el prototipo
