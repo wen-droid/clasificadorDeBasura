@@ -6,6 +6,7 @@
 !/data/taco/
 /data/taco/*
 !/data/taco/manifest.json
+!/data/local/
 dataset/
 datasets/
 
