@@ -48,8 +48,8 @@ def main():
                  '<a id="laboratory" href="/laboratorio" hidden>Entrenamiento y evaluación ↗</a></section>')
     page = (page.replace('<div class="workspace" id="clasificar">', '<div id="clasificar">'+additions+'</div><div class="workspace">')
             .replace('<div id="bars"></div>', '<div id="comparison" class="comparison" hidden></div><div id="bars"></div>')
-            .replace('Tomar fotografía', 'Fijar fotograma').replace('id="stopCamera" hidden>Detener', 'id="stopCamera" hidden>Apagar cámara')
-            .replace('<video id="video" autoplay playsinline hidden>', '<video id="video" autoplay muted playsinline hidden>')
+            .replace('Tomar fotografía', 'Fijar fotograma').replace('id="stopCamera" hidden>Detener', 'id="centerGuide" aria-pressed="false" hidden>Encuadre central</button><button class="secondary" id="cropFrozen" hidden>Recortar fotograma</button><button class="secondary" id="stopCamera" hidden>Apagar cámara')
+            .replace('<video id="video" autoplay playsinline hidden>', '<div class="video-stage" id="videoStage" hidden><video id="video" autoplay muted playsinline></video><div id="guideBox" class="guide-box" hidden aria-hidden="true"></div></div>')
             .replace('Selecciona una fotografía y pulsa<br>«Clasificar residuo» para comenzar.',
                      'Sube una foto para clasificar o activa la cámara para ver resultados en vivo.')
             .replace('El archivo HTML contiene el modelo y funciona sin conexión al subir una imagen.',
@@ -59,6 +59,10 @@ def main():
 .mode-panel .tabs{margin:0;flex:1;max-width:530px}.mode-panel a{color:var(--green);font-size:14px}
 .comparison{padding:10px 14px;margin:0 0 20px;background:#0c211a;border:1px solid var(--line);border-radius:12px}
 .comparison p{margin:5px 0;color:#c9d9cc;font-size:13px}.comparison strong{color:var(--green)}
+.video-stage{position:relative;display:inline-flex;max-width:100%;align-items:center;justify-content:center}
+.video-stage video{display:block;max-width:100%;max-height:280px;border-radius:9px}
+.guide-box{position:absolute;border:2px dashed var(--green);border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.48);pointer-events:none}
+.secondary[aria-pressed="true"]{background:var(--green);color:#14271b;font-weight:600}
 </style>''', 1)
             .replace('/*__COUNT__*/', str(len(model['classes']))).replace('/*__CARDS__*/', cards)
             .replace('/*__ENGINE__*/', (BASE / 'src/browser_engine.js').read_text(encoding='utf-8'))

@@ -1,5 +1,6 @@
-let mode = 'primero', cameraRequest = 0, requesting = false, timer = null, frozen = false;
+let mode = 'primero', cameraRequest = 0, requesting = false, timer = null, frozen = false, centerCrop = false;
 let pending = null, displayed = null;
+const CENTER_RATIO = 0.6;
 const video = $('video');
 const frame = document.createElement('canvas');
 const view = frame.getContext('2d', {willReadFrequently:true});
@@ -37,6 +38,23 @@ function resetResult() {
   $('resultStatus').textContent = 'Esperando una imagen';
   document.querySelectorAll('.material.predicted').forEach(card => card.classList.remove('predicted'));
 }
+function updateGuideBox() {
+  const box = $('guideBox');
+  const active = Boolean(stream) && mode === 'segundo' && centerCrop && video.videoWidth > 0 && video.videoHeight > 0;
+  box.hidden = !active;
+  if (!active) return;
+  const side = Math.min(video.videoWidth, video.videoHeight) * CENTER_RATIO;
+  box.style.width = (100 * side / video.videoWidth).toFixed(2) + '%';
+  box.style.height = (100 * side / video.videoHeight).toFixed(2) + '%';
+}
+function cameraRect() {
+  const w = video.videoWidth, h = video.videoHeight;
+  if (mode === 'segundo' && centerCrop) {
+    const side = Math.max(1, Math.round(Math.min(w, h) * CENTER_RATIO));
+    return [Math.round((w - side) / 2), Math.round((h - side) / 2), side, side];
+  }
+  return [0, 0, w, h];
+}
 function controls() {
   $('classify').hidden = !$('cameraPanel').hidden;
   $('classify').disabled = busy || !ready || !selected;
@@ -44,8 +62,14 @@ function controls() {
   $('startCamera').disabled = requesting || !ready;
   $('capture').hidden = $('stopCamera').hidden = !stream;
   $('capture').textContent = frozen ? 'Volver en vivo' : 'Fijar fotograma';
+  $('centerGuide').hidden = !stream || mode !== 'segundo';
+  $('centerGuide').setAttribute('aria-pressed', String(centerCrop));
+  $('centerGuide').textContent = centerCrop ? 'Cuadro completo' : 'Encuadre central';
+  $('cropFrozen').hidden = !stream || !frozen || mode !== 'segundo';
+  $('cropFrozen').disabled = busy;
   $('cameraPlaceholder').hidden = Boolean(stream);
-  video.hidden = !stream;
+  $('videoStage').hidden = !stream;
+  updateGuideBox();
   for (const id of ['clear','focusObject','wholePhoto']) $(id).disabled = busy;
   $('buttonText').textContent = busy ? 'Analizando…' : 'Clasificar residuo';
   $('buttonArrow').className = busy ? 'spinner' : '';
@@ -147,7 +171,7 @@ function cameraLoop() {
     const origin = frozen ? 'frozen' : 'live';
     pending = null;
     try {
-      dispatch(capture(video,[0,0,video.videoWidth,video.videoHeight],640),origin);
+      dispatch(capture(video,cameraRect(),640),origin);
     } catch {
       stopCamera();
       error('No se pudo leer el fotograma de la cámara.');
@@ -294,6 +318,46 @@ function init() {
   };
   worker.postMessage({type:'init',scene:model.weights,initial:payload.initial,cluster:payload.cluster});
 }
+function toggleCenterGuide() {
+  if (!stream || mode !== 'segundo') return;
+  centerCrop = !centerCrop;
+  ++selectionVersion;
+  if (frozen) {
+    pending = {camera:true};
+    $('resultStatus').textContent = 'Analizando fotograma fijo…';
+  }
+  controls();
+}
+function cropFrozenFrame() {
+  if (!stream || !frozen || video.videoWidth < 1 || busy) return;
+  const c = document.createElement('canvas');
+  c.width = video.videoWidth;
+  c.height = video.videoHeight;
+  c.getContext('2d').drawImage(video,0,0);
+  const data = c.toDataURL('image/jpeg',0.95);
+  const version = ++selectionVersion;
+  const img = new Image();
+  img.onload = () => {
+    if (version !== selectionVersion) return;
+    selected = img;
+    crop = null;
+    $('wholePhoto').hidden = true;
+    $('preview').src = data;
+    $('preview').hidden = false;
+    $('placeholder').hidden = true;
+    $('drop').classList.add('has-image');
+    $('fileName').textContent = 'Fotograma de cámara';
+    tab('upload');
+    centerX = 0.5;
+    centerY = 0.5;
+    $('cropSize').value = 60;
+    drawCrop();
+    $('cropDialog').showModal();
+    $('cropView').focus();
+  };
+  img.onerror = () => error('No se pudo extraer el fotograma.');
+  img.src = data;
+}
 for (const button of document.querySelectorAll('[data-mode]')) {
   button.onclick = () => {
     if (button.dataset.mode === mode) return;
@@ -310,6 +374,7 @@ for (const button of document.querySelectorAll('[data-mode]')) {
       if (busy) pending = {photo:true};
       else analyzePhoto();
     }
+    controls();
   };
 }
 $('file').onchange = e => file(e.target.files[0]);
@@ -341,6 +406,9 @@ $('cameraTab').onclick = () => tab('camera');
 $('classify').onclick = analyzePhoto;
 $('startCamera').onclick = startCamera;
 $('capture').onclick = toggleFreeze;
+$('centerGuide').onclick = toggleCenterGuide;
+$('cropFrozen').onclick = cropFrozenFrame;
+video.addEventListener('loadedmetadata', updateGuideBox);
 $('stopCamera').onclick = () => {
   stopCamera();
   $('resultStatus').textContent = 'Cámara detenida';
