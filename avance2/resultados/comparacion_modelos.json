@@ -1,0 +1,400 @@
+{
+  "conjunto_evaluado": {
+    "fuente": "Garbage Classification V2 (partición reservada de prueba)",
+    "n_prueba": 1840,
+    "manifest_sha256": "7fe4d5c2796a9dea175c5486fbce43a286bb4076a9793eec439dcc16f846d625",
+    "referencia_clase_mayoritaria": {
+      "clase": "Ropa",
+      "soporte": 284,
+      "exactitud": 0.154348
+    }
+  },
+  "resumen_modelos": [
+    {
+      "modelo": "Referencia constante (siempre Ropa)",
+      "paradigma": "Línea base ingenua",
+      "datos_ajuste": 8558,
+      "usa_etiquetas_en_ajuste": true,
+      "cobertura": 1.0,
+      "exactitud_global": 0.154348,
+      "exactitud_en_aceptadas": 0.154348,
+      "sensibilidad_macro": 0.1,
+      "f1_macro": 0.026742
+    },
+    {
+      "modelo": "PCA (32) + K-means++ RGB 8x8 (k=10)",
+      "paradigma": "No supervisado",
+      "datos_ajuste": 8558,
+      "usa_etiquetas_en_ajuste": false,
+      "cobertura": 1.0,
+      "exactitud_global": 0.22663,
+      "sensibilidad_macro": 0.180714,
+      "f1_macro": 0.152792,
+      "inercia_ajuste": 4.204072,
+      "silhouette_val": 0.116682,
+      "ari_prueba": 0.046339,
+      "falso_carton": 224
+    },
+    {
+      "modelo": "PCA (32) + K-means++ Color y textura (k=10)",
+      "paradigma": "No supervisado",
+      "datos_ajuste": 8558,
+      "usa_etiquetas_en_ajuste": false,
+      "cobertura": 1.0,
+      "exactitud_global": 0.251087,
+      "sensibilidad_macro": 0.198964,
+      "f1_macro": 0.172459,
+      "inercia_ajuste": 5.392722,
+      "silhouette_val": 0.1028,
+      "ari_prueba": 0.038086,
+      "falso_carton": 99
+    },
+    {
+      "modelo": "PCA (32) + K-means++ Color y textura (k=30, en prototipo)",
+      "paradigma": "No supervisado",
+      "datos_ajuste": 8558,
+      "usa_etiquetas_en_ajuste": false,
+      "cobertura": 1.0,
+      "exactitud_global": 0.303261,
+      "sensibilidad_macro": 0.257912,
+      "f1_macro": 0.23656,
+      "inercia_ajuste": 4.264508,
+      "silhouette_val": 0.076291,
+      "ari_prueba": 0.033758,
+      "falso_carton": 140
+    },
+    {
+      "modelo": "ObjectCNN demostración (1.000 imágenes, época 16/20)",
+      "paradigma": "Deep Learning supervisado (muestra reducida)",
+      "datos_ajuste": 1000,
+      "usa_etiquetas_en_ajuste": true,
+      "cobertura": 1.0,
+      "exactitud_global": 0.530435,
+      "sensibilidad_macro": 0.508625,
+      "f1_macro": 0.499776,
+      "falso_carton": 68
+    },
+    {
+      "modelo": "ResiduoCNN inicial (época 47/50)",
+      "paradigma": "Deep Learning supervisado",
+      "datos_ajuste": 8558,
+      "usa_etiquetas_en_ajuste": true,
+      "cobertura": 1.0,
+      "exactitud_global": 0.655978,
+      "sensibilidad_macro": 0.655694,
+      "f1_macro": 0.643084,
+      "falso_carton": 66,
+      "falso_zapatos": 89
+    },
+    {
+      "modelo": "ObjectCNN interna antes de TACO (época 38/40)",
+      "paradigma": "Deep Learning supervisado",
+      "datos_ajuste": 8558,
+      "usa_etiquetas_en_ajuste": true,
+      "cobertura": 1.0,
+      "exactitud_global": 0.783696,
+      "f1_macro": 0.772043,
+      "falso_zapatos": 44
+    },
+    {
+      "modelo": "ObjectCNN escenas sin umbral (oficial, época 2/12)",
+      "paradigma": "Deep Learning supervisado",
+      "datos_ajuste": 8558,
+      "vistas_taco_ajuste": 269,
+      "usa_etiquetas_en_ajuste": true,
+      "cobertura": 1.0,
+      "exactitud_global": 0.758152,
+      "sensibilidad_macro": 0.745095,
+      "f1_macro": 0.749053,
+      "falso_carton": 61,
+      "falso_zapatos": 32
+    },
+    {
+      "modelo": "ObjectCNN escenas con umbrales por clase (oficial en interfaz)",
+      "paradigma": "Deep Learning supervisado selectivo",
+      "datos_ajuste": 8558,
+      "vistas_taco_ajuste": 269,
+      "usa_etiquetas_en_ajuste": true,
+      "cobertura": 0.783696,
+      "aceptadas": 1442,
+      "aciertos_en_aceptadas": 1244,
+      "exactitud_en_aceptadas": 0.862691,
+      "exactitud_global_contando_rechazo_como_error": 0.676087,
+      "sensibilidad_macro": 0.652899,
+      "f1_macro": 0.732115,
+      "falso_carton": 23,
+      "falso_zapatos": 18
+    }
+  ],
+  "comparacion_directa_principal": {
+    "supervisado": "ObjectCNN escenas sin umbral",
+    "no_supervisado": "PCA (32) + K-means++ Color y textura (k=30)",
+    "brecha_exactitud_puntos_porcentuales": 45.49,
+    "brecha_f1_macro": 0.5125,
+    "clases_sin_grupos_mayoritarios_en_kmeans_30": [
+      "Biológico",
+      "Otros residuos"
+    ],
+    "observacion_taco_externo": {
+      "vistas_totales": 30,
+      "aciertos_antes": 3,
+      "aciertos_despues": 5,
+      "exactitud_despues": 0.166667,
+      "clase_mayoritaria_taco_test": "Plástico",
+      "vistas_plastico_taco_test": 16,
+      "exactitud_constante_plastico": 0.533333
+    }
+  },
+  "por_clase": [
+    {
+      "clase": "Baterías",
+      "soporte_prueba": 111,
+      "cnn_escenas": {
+        "aciertos": 95,
+        "precision": 0.736434,
+        "sensibilidad": 0.855856,
+        "f1": 0.791667
+      },
+      "cnn_escenas_con_umbrales": {
+        "aciertos": 88,
+        "precision": 0.785714,
+        "sensibilidad": 0.792793,
+        "f1": 0.789238,
+        "umbral": 0.5
+      },
+      "kmeans_textura_30": {
+        "aciertos_lectura": 34,
+        "precision_lectura": 0.285714,
+        "sensibilidad_lectura": 0.306306,
+        "f1_lectura": 0.295652,
+        "grupos_con_esta_mayoria_val": 3
+      },
+      "diferencia_f1_cnn_menos_kmeans": 0.496014
+    },
+    {
+      "clase": "Biológico",
+      "soporte_prueba": 105,
+      "cnn_escenas": {
+        "aciertos": 82,
+        "precision": 0.891304,
+        "sensibilidad": 0.780952,
+        "f1": 0.832487
+      },
+      "cnn_escenas_con_umbrales": {
+        "aciertos": 75,
+        "precision": 0.925926,
+        "sensibilidad": 0.714286,
+        "f1": 0.806452,
+        "umbral": 0.5
+      },
+      "kmeans_textura_30": {
+        "aciertos_lectura": 0,
+        "precision_lectura": 0.0,
+        "sensibilidad_lectura": 0.0,
+        "f1_lectura": 0.0,
+        "grupos_con_esta_mayoria_val": 0
+      },
+      "diferencia_f1_cnn_menos_kmeans": 0.832487
+    },
+    {
+      "clase": "Cartón",
+      "soporte_prueba": 212,
+      "cnn_escenas": {
+        "aciertos": 162,
+        "precision": 0.726457,
+        "sensibilidad": 0.764151,
+        "f1": 0.744828
+      },
+      "cnn_escenas_con_umbrales": {
+        "aciertos": 150,
+        "precision": 0.867052,
+        "sensibilidad": 0.707547,
+        "f1": 0.779221,
+        "umbral": 0.59
+      },
+      "kmeans_textura_30": {
+        "aciertos_lectura": 66,
+        "precision_lectura": 0.320388,
+        "sensibilidad_lectura": 0.311321,
+        "f1_lectura": 0.315789,
+        "grupos_con_esta_mayoria_val": 3
+      },
+      "diferencia_f1_cnn_menos_kmeans": 0.429038
+    },
+    {
+      "clase": "Ropa",
+      "soporte_prueba": 284,
+      "cnn_escenas": {
+        "aciertos": 244,
+        "precision": 0.900369,
+        "sensibilidad": 0.859155,
+        "f1": 0.879279
+      },
+      "cnn_escenas_con_umbrales": {
+        "aciertos": 237,
+        "precision": 0.933071,
+        "sensibilidad": 0.834507,
+        "f1": 0.881041,
+        "umbral": 0.5
+      },
+      "kmeans_textura_30": {
+        "aciertos_lectura": 134,
+        "precision_lectura": 0.443709,
+        "sensibilidad_lectura": 0.471831,
+        "f1_lectura": 0.457338,
+        "grupos_con_esta_mayoria_val": 7
+      },
+      "diferencia_f1_cnn_menos_kmeans": 0.421941
+    },
+    {
+      "clase": "Vidrio",
+      "soporte_prueba": 261,
+      "cnn_escenas": {
+        "aciertos": 199,
+        "precision": 0.802419,
+        "sensibilidad": 0.762452,
+        "f1": 0.781925
+      },
+      "cnn_escenas_con_umbrales": {
+        "aciertos": 186,
+        "precision": 0.877358,
+        "sensibilidad": 0.712644,
+        "f1": 0.786469,
+        "umbral": 0.5
+      },
+      "kmeans_textura_30": {
+        "aciertos_lectura": 35,
+        "precision_lectura": 0.448718,
+        "sensibilidad_lectura": 0.1341,
+        "f1_lectura": 0.20649,
+        "grupos_con_esta_mayoria_val": 2
+      },
+      "diferencia_f1_cnn_menos_kmeans": 0.575436
+    },
+    {
+      "clase": "Metal",
+      "soporte_prueba": 140,
+      "cnn_escenas": {
+        "aciertos": 88,
+        "precision": 0.586667,
+        "sensibilidad": 0.628571,
+        "f1": 0.606897
+      },
+      "cnn_escenas_con_umbrales": {
+        "aciertos": 48,
+        "precision": 0.827586,
+        "sensibilidad": 0.342857,
+        "f1": 0.484848,
+        "umbral": 0.8
+      },
+      "kmeans_textura_30": {
+        "aciertos_lectura": 13,
+        "precision_lectura": 0.351351,
+        "sensibilidad_lectura": 0.092857,
+        "f1_lectura": 0.146893,
+        "grupos_con_esta_mayoria_val": 1
+      },
+      "diferencia_f1_cnn_menos_kmeans": 0.460004
+    },
+    {
+      "clase": "Papel",
+      "soporte_prueba": 201,
+      "cnn_escenas": {
+        "aciertos": 135,
+        "precision": 0.652174,
+        "sensibilidad": 0.671642,
+        "f1": 0.661765
+      },
+      "cnn_escenas_con_umbrales": {
+        "aciertos": 113,
+        "precision": 0.768707,
+        "sensibilidad": 0.562189,
+        "f1": 0.649425,
+        "umbral": 0.51
+      },
+      "kmeans_textura_30": {
+        "aciertos_lectura": 90,
+        "precision_lectura": 0.221675,
+        "sensibilidad_lectura": 0.447761,
+        "f1_lectura": 0.29654,
+        "grupos_con_esta_mayoria_val": 4
+      },
+      "diferencia_f1_cnn_menos_kmeans": 0.365224
+    },
+    {
+      "clase": "Plástico",
+      "soporte_prueba": 240,
+      "cnn_escenas": {
+        "aciertos": 180,
+        "precision": 0.679245,
+        "sensibilidad": 0.75,
+        "f1": 0.712871
+      },
+      "cnn_escenas_con_umbrales": {
+        "aciertos": 151,
+        "precision": 0.816216,
+        "sensibilidad": 0.629167,
+        "f1": 0.710588,
+        "umbral": 0.58
+      },
+      "kmeans_textura_30": {
+        "aciertos_lectura": 91,
+        "precision_lectura": 0.279141,
+        "sensibilidad_lectura": 0.379167,
+        "f1_lectura": 0.321555,
+        "grupos_con_esta_mayoria_val": 5
+      },
+      "diferencia_f1_cnn_menos_kmeans": 0.391317
+    },
+    {
+      "clase": "Zapatos",
+      "soporte_prueba": 218,
+      "cnn_escenas": {
+        "aciertos": 169,
+        "precision": 0.840796,
+        "sensibilidad": 0.775229,
+        "f1": 0.806683
+      },
+      "cnn_escenas_con_umbrales": {
+        "aciertos": 163,
+        "precision": 0.900552,
+        "sensibilidad": 0.747706,
+        "f1": 0.817043,
+        "umbral": 0.5
+      },
+      "kmeans_textura_30": {
+        "aciertos_lectura": 95,
+        "precision_lectura": 0.259563,
+        "sensibilidad_lectura": 0.43578,
+        "f1_lectura": 0.325342,
+        "grupos_con_esta_mayoria_val": 5
+      },
+      "diferencia_f1_cnn_menos_kmeans": 0.48134
+    },
+    {
+      "clase": "Otros residuos",
+      "soporte_prueba": 68,
+      "cnn_escenas": {
+        "aciertos": 41,
+        "precision": 0.759259,
+        "sensibilidad": 0.602941,
+        "f1": 0.672131
+      },
+      "cnn_escenas_con_umbrales": {
+        "aciertos": 33,
+        "precision": 0.846154,
+        "sensibilidad": 0.485294,
+        "f1": 0.616822,
+        "umbral": 0.5
+      },
+      "kmeans_textura_30": {
+        "aciertos_lectura": 0,
+        "precision_lectura": 0.0,
+        "sensibilidad_lectura": 0.0,
+        "f1_lectura": 0.0,
+        "grupos_con_esta_mayoria_val": 0
+      },
+      "diferencia_f1_cnn_menos_kmeans": 0.672131
+    }
+  ]
+}
