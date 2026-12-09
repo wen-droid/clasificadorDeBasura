@@ -10,13 +10,14 @@
 
 ## 1. NÚMEROS EXACTOS QUE TODOS DEBEN SABER DE MEMORIA
 
-### A. Conjuntos de Datos y Particiones (0 fuga entre grupos visuales)
+### A. Conjuntos de datos y particiones
 * **Garbage Classification V2 (interno):** `12.259` archivos auditados en `data/manifest.csv`. Se mantienen `19` exclusiones históricas de baterías (`data/exclusiones_primer_avance.txt`), quedando **`12.240` imágenes útiles** en 10 clases, agrupadas por similitud perceptual (`dHash` 64 bits, distancia Hamming $\le 6$, semilla `42`):
   * **Entrenamiento:** `8.558` (70 %) · **Validación:** `1.842` (15 %) · **Prueba ciega:** `1.840` (15 %).
   * *(Nota sobre 1.843 vs 1.840)*: La primera evaluación histórica (`metricas.json`) midió `1.843` fotos porque incluía 3 baterías que luego faltaron en la copia común; todas las comparaciones posteriores se unificaron sobre las **mismas `1.840` imágenes**.
 * **Subconjunto CNN de demostración (`avance2/entrenar.py`):** Muestra estratificada proporcional de **`1.000` fotos de ajuste** y **`300` de validación**, evaluada sobre las **mismas `1.840` de prueba** para poder correr en vivo en minutos.
 * **TACO (escenas exteriores):** `204` fotos separadas por lote de captura (`batch_8` reservado para demo), generando **`324` vistas** (`269` train, `25` val, `30` test).
-* **Auditoría de capturas locales del equipo (experimento exploratorio):** `N` fotos recibidas → **`107` excluidas** al detectar coincidencia con imágenes de Kaggle (evitando *data leakage*) → `M` fotos locales limpias *(completar N y M con `results/auditoria_fotos_locales.json` de Emerson)*.
+* **Fotos locales del equipo:** De 567 imágenes se apartaron 107 copias exactas de Kaggle y 7 miniaturas. De las 453 restantes se excluyeron 81 por similitud con la prueba local. Se usaron 299 para entrenamiento y 73 para validación, con 80 fotos reservadas por separado. Una auditoría posterior detectó siete coincidencias aproximadas con Kaggle, cuatro con imágenes de su partición de prueba. Esta limitación afecta la interpretación de las métricas internas del refinamiento.
+* **Decisión del último avance:** La [segunda corrida](../results/refinado_corrida2.json) obtuvo 28 de 80 aciertos locales frente a 24 de 80 de la CNN de escenas. La mejora de 5 puntos quedó por debajo del mínimo de 10, por lo que se conservó el modelo de escenas en el prototipo.
 
 ### B. Comparación Directa de Modelos sobre las mismas 1.840 fotos (`comparacion_modelos.json`)
 | Modelo | Paradigma | Datos ajuste | Épocas / Iter. | Exactitud | F1 Macro | Observación clave |

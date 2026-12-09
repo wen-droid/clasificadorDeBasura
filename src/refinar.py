@@ -133,7 +133,12 @@ def ejecutar(original, locales, info_locales, taco=None, epocas=12, seed=44, dev
     model.load_state_dict(mejor_estado)
     thresholds = calibrate(torch.cat([predict(val), predict(loc_val)]), torch.cat([truth, loc_val_y])).clamp(min=.5)
     nuevo = dict(interna=measure(predict(test), test_y), local=measure(predict(loc_test), loc_test_y))
-    nuevo['selectiva'] = measure(predict(test), test_y, thresholds)
+    selectiva = measure(predict(test), test_y, thresholds)
+    nuevo['selectiva'] = dict(
+        resumen(selectiva),
+        accepted=selectiva['accepted'],
+        correct_accepted=selectiva['correct_accepted'],
+    )
     nuevo['local_por_persona'] = por_persona(predict(loc_test), loc_test_y, test_persons)
     if taco:
         nuevo['taco'] = (predict(taco['test'][0]).argmax(1) == taco['test'][1]).float().mean().item()
@@ -167,7 +172,7 @@ def ejecutar(original, locales, info_locales, taco=None, epocas=12, seed=44, dev
         fotos_locales=info_locales, taco_usado=bool(taco),
         inicio=dict(val_macro_f1=f1_inicio, local_val_accuracy=loc_inicio),
         history=history, thresholds=thresholds.tolist(),
-        escenas_v2={k: (resumen(v) if isinstance(v, dict) and 'confusion' in v else v) for k, v in nuevo.items()},
+        escenas_v2={k: (resumen(v) if k in ('interna', 'local') else v) for k, v in nuevo.items()},
         escenas_actual={k: (resumen(v) if isinstance(v, dict) and 'confusion' in v else v) for k, v in antes.items()},
         criterio=dict(mejora_local_minima=MEJORA_LOCAL, f1_interno_minimo=f1_minimo,
                       mejora_local=mejora, f1_interno=nuevo['interna']['macro_f1'],

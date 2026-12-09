@@ -31,8 +31,8 @@ Permite usar la cámara en un origen local seguro (`http://127.0.0.1:8765`), con
 **Requisitos:** **Python 3.11 o 3.12** (entorno recomendado para PyTorch).
 
 ```powershell
-# 1. Clonar el repositorio en la rama avance2 (si no se tiene el ZIP académico)
-git clone --branch avance2 https://github.com/wen-droid/clasificadorDeBasura.git
+# 1. Clonar la rama de la entrega final
+git clone --branch ultimo-avance https://github.com/wen-droid/clasificadorDeBasura.git
 cd clasificadorDeBasura
 
 # 2. (Opcional pero recomendado) Crear y activar entorno virtual
@@ -87,6 +87,22 @@ python src/export_web.py                    # Regenera CLASIFICADOR_RESIDUOS.htm
 python tests/verificar_html.py --solo-sinteticas  # Verifica paridad PyTorch vs JS (requiere Node.js 18+)
 ```
 También puedes reproducir el flujo supervisado en la nube abriendo [`Clasificador_residuos_Colab.ipynb`](Clasificador_residuos_Colab.ipynb) en Google Colab conectado a Google Drive.
+
+### Refinamiento con fotos locales
+Las métricas guardadas están en [corrida 1](results/refinado_corrida1.json) y [corrida 2](results/refinado_corrida2.json). La exactitud en la prueba local pasó de 24/80 a 28/80. La mejora de 5 puntos quedó por debajo de los 10 exigidos, así que el prototipo conserva la CNN de escenas.
+
+Para repetir la segunda corrida, se necesitan las imágenes originales de Garbage Classification V2, las fotos locales depuradas en `dataset_personal_ordenado/<clase>/` y las 80 fotos reservadas en `data/local/jhair/<clase>/` o en el manifiesto de prueba descrito en [src/locales.py](src/locales.py). GitHub incluye las métricas y los pesos publicados. Las fotos locales se requieren por separado.
+
+Ejecuta estos comandos desde la raíz en una copia de trabajo. El refinamiento escribe `models/escenas_v2.pt` y `results/refinado.json`.
+
+~~~powershell
+python src/locales.py --dataset dataset_personal_ordenado
+python src/refinar.py --dataset dataset_personal_ordenado --sin-taco --piso-f1 0.729
+~~~
+
+Para repetir la partición publicada, el primer comando debe mostrar 299 fotos de entrenamiento, 73 de validación y 80 de prueba. En los resultados de nuevas corridas, `accepted` y `correct_accepted` permiten calcular la cobertura y la exactitud entre predicciones aceptadas. Los JSON históricos del refinamiento conservan la exactitud y el F1 macro previos al rechazo.
+
+La [ficha de defensa](entrega_final/ficha_defensa.md) reúne las cifras y el recorrido de demostración.
 
 ---
 

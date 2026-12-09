@@ -7,7 +7,7 @@ Esta entrega reúne un prototipo de reconocimiento, un laboratorio que permite e
 ## Empezar la revisión
 
 ```text
-git clone --branch avance2 https://github.com/wen-droid/clasificadorDeBasura.git
+git clone --branch ultimo-avance https://github.com/wen-droid/clasificadorDeBasura.git
 cd clasificadorDeBasura
 ```
 
